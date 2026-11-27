@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Admin Dashboard') - XJ VPN Management Platform</title>
+    <title>@yield('title', 'Admin Dashboard') - MK Tunnel VPN</title>
+    <link rel="icon" type="image/png" href="/images/app_logo.png">
 
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -230,7 +231,7 @@
     <aside class="sidebar" id="appSidebar">
         <a href="{{ route('admin.dashboard') }}" class="sidebar-brand">
             <div class="sidebar-brand-icon">
-                <i class="fa-solid fa-shield-halved"></i>
+                <img src="/images/app_logo.png" alt="Logo" style="width: 36px; height: 36px; border-radius: 8px; object-fit: cover;">
             </div>
             <div>
                 <div class="sidebar-brand-text">MK Tunnel VPN</div>
