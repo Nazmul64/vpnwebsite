@@ -13,20 +13,48 @@ class Server extends Model
 
     protected $fillable = [
         'name',
+        'server_name',
         'ip_address',
+        'host_ip',
         'ssh_port',
+        'ws_port',
+        'wss_port',
+        'proxy_port',
+        'udpgw_port',
+        'ports_json',
         'ssh_username',
         'ssh_password',
         'ssh_auth_type',
         'ssh_private_key',
         'os',
         'protocol',
+        'protocol_category',
+        'mode_type',
+        'badge_label',
+        'sub_label',
         'country',
         'country_code',
+        'flag_icon',
         'auto_dns',
         'domain',
         'hostname',
         'status',
+        'ovpn_config_encrypted',
+        'ovpn_cert_encrypted',
+        'v2ray_config_json',
+        'v2ray_config_encrypted',
+        'slowdns_pubkey',
+        'slowdns_nameserver',
+        'slowdns_ns',
+        'auth_username',
+        'auth_password',
+        'vpn_username',
+        'vpn_password',
+        'is_auto_select',
+        'is_auto_eligible',
+        'load_percentage',
+        'sort_order',
+        'is_active',
         'cpu_usage',
         'ram_usage',
         'disk_usage',
@@ -39,6 +67,17 @@ class Server extends Model
     {
         return [
             'ssh_port' => 'integer',
+            'ws_port' => 'integer',
+            'wss_port' => 'integer',
+            'proxy_port' => 'integer',
+            'udpgw_port' => 'integer',
+            'ports_json' => 'array',
+            'v2ray_config_json' => 'array',
+            'is_auto_select' => 'boolean',
+            'is_auto_eligible' => 'boolean',
+            'is_active' => 'boolean',
+            'load_percentage' => 'integer',
+            'sort_order' => 'integer',
             'auto_dns' => 'boolean',
             'cpu_usage' => 'float',
             'ram_usage' => 'float',
@@ -67,6 +106,16 @@ class Server extends Model
     public function latestInstallJob()
     {
         return $this->hasOne(ServerInstallJob::class, 'server_id')->latestOfMany();
+    }
+
+    public function getDisplayNameAttribute(): string
+    {
+        return $this->server_name ?: $this->name;
+    }
+
+    public function getEffectiveHostAttribute(): string
+    {
+        return $this->host_ip ?: $this->ip_address;
     }
 
     public function getFormattedBandwidthAttribute(): string

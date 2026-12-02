@@ -24,4 +24,6 @@ Homestead.yaml
 Thumbs.db
 *.zip
 *.apk
+*.aab
 /public/download/*.apk
+/public/download/*.aab
