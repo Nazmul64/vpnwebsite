@@ -114,6 +114,19 @@
                     <input type="text" name="admob_app_open_id" id="appOpenId" class="form-control font-monospace" value="{{ $settings->admob_app_open_id }}" placeholder="ca-app-pub-XXXXXXXXXXXXXXXX/YYYYYYYYYY">
                     <small class="text-secondary" style="font-size: 0.75rem;">Splash / App launch open ad</small>
                 </div>
+
+                @php($adsCfg = $config->ads_config ?? [])
+                <div class="col-12 col-md-6">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <label class="form-label small fw-semibold text-secondary mb-0">AdMob Rewarded Interstitial ID</label>
+                        <div class="form-check form-switch mb-0">
+                            <input class="form-check-input" type="checkbox" name="rewarded_interstitial_enabled" id="rewardedInterstitialSwitch" value="1" {{ !empty($adsCfg['rewarded_interstitial_enabled']) ? 'checked' : '' }}>
+                            <label class="form-check-label small fw-semibold text-white" for="rewardedInterstitialSwitch">Active</label>
+                        </div>
+                    </div>
+                    <input type="text" name="admob_rewarded_interstitial_id" id="rewardedInterstitialId" class="form-control font-monospace" value="{{ $adsCfg['admob_rewarded_interstitial_id'] ?? 'ca-app-pub-7123383137224753/6065920595' }}" placeholder="ca-app-pub-XXXXXXXXXXXXXXXX/YYYYYYYYYY">
+                    <small class="text-secondary" style="font-size: 0.75rem;">Rewarded interstitial ad shown after connect when enabled</small>
+                </div>
             </div>
 
             <!-- Crucial Trigger & Delay Controls (START Button Delay) -->
