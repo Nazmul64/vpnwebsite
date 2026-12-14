@@ -57,7 +57,7 @@ class RemoteConfigurationProviderService
      */
     public function getLocalNetworks(string $countryCode, ?string $operatorName = null): array
     {
-        $cacheKey = "local_networks_v2_{$countryCode}_" . md5($operatorName ?? 'all');
+        $cacheKey = "local_networks_v3_{$countryCode}_" . md5($operatorName ?? 'all');
         return Cache::remember($cacheKey, 300, function () use ($countryCode, $operatorName) {
             $configs = [];
 
@@ -138,7 +138,7 @@ class RemoteConfigurationProviderService
      */
     public function getAllNetworks(?string $countryCode = null): array
     {
-        $cacheKey = "all_networks_v2_" . ($countryCode ?? 'global');
+        $cacheKey = "all_networks_v3_" . ($countryCode ?? 'global');
         return Cache::remember($cacheKey, 300, function () use ($countryCode) {
             $configs = [];
 

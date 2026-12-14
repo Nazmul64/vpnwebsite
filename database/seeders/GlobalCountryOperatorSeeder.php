@@ -264,6 +264,37 @@ class GlobalCountryOperatorSeeder extends Seeder
                     ['name' => 'China Telecom', 'mcc' => '460', 'mnc' => '03', 'code' => '46003', 'logo' => 'sim5g'],
                 ]
             ],
+            [
+                'iso' => 'ET', 'name' => 'Ethiopia', 'flag' => '🇪🇹', 'phone' => '+251',
+                'operators' => [
+                    ['name' => 'Ethio Telecom', 'mcc' => '636', 'mnc' => '01', 'code' => '63601', 'logo' => 'ethioSim'],
+                    ['name' => 'Safaricom Ethiopia', 'mcc' => '636', 'mnc' => '02', 'code' => '63602', 'logo' => 'sim5g'],
+                ]
+            ],
+            [
+                'iso' => 'KW', 'name' => 'Kuwait', 'flag' => '🇰🇼', 'phone' => '+965',
+                'operators' => [
+                    ['name' => 'Zain KW', 'mcc' => '419', 'mnc' => '02', 'code' => '41902', 'logo' => 'sim5g'],
+                    ['name' => 'Ooredoo KW', 'mcc' => '419', 'mnc' => '03', 'code' => '41903', 'logo' => 'sim5g'],
+                    ['name' => 'stc KW', 'mcc' => '419', 'mnc' => '04', 'code' => '41904', 'logo' => 'stc'],
+                ]
+            ],
+            [
+                'iso' => 'YE', 'name' => 'Yemen', 'flag' => '🇾🇪', 'phone' => '+967',
+                'operators' => [
+                    ['name' => 'Yemen Mobile', 'mcc' => '421', 'mnc' => '03', 'code' => '42103', 'logo' => 'sim5g'],
+                    ['name' => 'MTN Yemen', 'mcc' => '421', 'mnc' => '02', 'code' => '42102', 'logo' => 'sim5g'],
+                    ['name' => 'Sabafon', 'mcc' => '421', 'mnc' => '01', 'code' => '42101', 'logo' => 'sim5g'],
+                ]
+            ],
+            [
+                'iso' => 'AF', 'name' => 'Afghanistan', 'flag' => '🇦🇫', 'phone' => '+93',
+                'operators' => [
+                    ['name' => 'Roshan', 'mcc' => '412', 'mnc' => '20', 'code' => '41220', 'logo' => 'sim5g'],
+                    ['name' => 'Etisalat AF', 'mcc' => '412', 'mnc' => '50', 'code' => '41250', 'logo' => 'sim5g'],
+                    ['name' => 'MTN AF', 'mcc' => '412', 'mnc' => '40', 'code' => '41240', 'logo' => 'sim5g'],
+                ]
+            ],
         ];
 
         foreach ($countries as $c) {
