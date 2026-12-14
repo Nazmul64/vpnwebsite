@@ -25,9 +25,13 @@ Route::get('/', function () {
     return redirect()->route('login');
 });
 
-// Public Legal Pages
+// Public Legal Pages & AdMob app-ads.txt
 Route::get('/privacy-policy', [App\Http\Controllers\LegalController::class, 'privacy'])->name('legal.privacy');
 Route::get('/terms-and-conditions', [App\Http\Controllers\LegalController::class, 'terms'])->name('legal.terms');
+Route::get('/app-ads.txt', function () {
+    return response("google.com, pub-7123383137224753, DIRECT, f08c47fec0942fa0\n", 200)
+        ->header('Content-Type', 'text/plain; charset=UTF-8');
+});
 
 // Authentication
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
