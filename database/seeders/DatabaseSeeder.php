@@ -89,9 +89,9 @@ class DatabaseSeeder extends Seeder
 
         // 4. Managed Domain & Cloudflare
         Domain::updateOrCreate(
-            ['domain_name' => '27sep.ggff.net'],
+            ['domain_name' => 'mktunnelvpn.xyz'],
             [
-                'zone_id' => '023e105f4ecef8ad9ca31a8372d0c353',
+                'zone_id' => '',
                 'is_active' => true,
             ]
         );
@@ -99,180 +99,68 @@ class DatabaseSeeder extends Seeder
         CloudflareSetting::updateOrCreate(
             ['id' => 1],
             [
-                'api_token' => 'cf_demo_token_vpn_network_management_2026',
-                'zone_id' => '023e105f4ecef8ad9ca31a8372d0c353',
-                'default_domain' => '27sep.ggff.net',
-                'auto_sync' => true,
+                'api_token' => '',
+                'zone_id' => '',
+                'default_domain' => 'mktunnelvpn.xyz',
+                'auto_sync' => false,
             ]
         );
 
-        // 5. Servers (All supported configuration profiles from Section 5.2)
-        $server1 = Server::updateOrCreate(
-            ['ip_address' => '158.101.12.34'],
-            [
-                'name' => 'KSA-Mobily-01',
-                'ssh_port' => 22,
-                'ssh_username' => 'root',
-                'ssh_password' => 'VpsSecretPass2026!',
-                'ssh_auth_type' => 'password',
-                'os' => 'ubuntu-22.04',
-                'protocol' => 'OPENVPN WS',
-                'country' => 'Saudi Arabia',
-                'country_code' => 'SA',
-                'auto_dns' => true,
-                'domain' => '27sep.ggff.net',
-                'hostname' => 'sa-mobily-1',
-                'status' => 'online',
-                'cpu_usage' => 18.5,
-                'ram_usage' => 34.2,
-                'disk_usage' => 24.1,
-                'bandwidth_usage' => 1073741824 * 145, // 145 GB
-                'active_users' => 142,
-                'last_checked_at' => now(),
-            ]
-        );
+        // 5. Real Production Server (Contabo EU VPS — no dummy/hardcoded fake servers)
+        Server::whereIn('ip_address', [
+            '158.101.12.34',
+            '158.101.45.67',
+            '128.199.200.15',
+            '167.99.140.22',
+            '143.198.88.90',
+        ])->delete();
 
-        $server2 = Server::updateOrCreate(
-            ['ip_address' => '158.101.45.67'],
+        $contaboServer = Server::updateOrCreate(
+            ['ip_address' => '89.116.28.187'],
             [
-                'name' => 'KSA-STC-Fast',
+                'name' => 'MK-Contabo-EU-01',
+                'server_name' => 'MK-Contabo-EU-01',
+                'host_ip' => '89.116.28.187',
                 'ssh_port' => 22,
                 'ssh_username' => 'root',
-                'ssh_password' => 'VpsSecretPass2026!',
-                'ssh_auth_type' => 'password',
-                'os' => 'ubuntu-22.04',
-                'protocol' => 'XRAY WS',
-                'country' => 'Saudi Arabia',
-                'country_code' => 'SA',
-                'auto_dns' => true,
-                'domain' => '27sep.ggff.net',
-                'hostname' => 'sa-stc-1',
-                'status' => 'online',
-                'cpu_usage' => 22.4,
-                'ram_usage' => 41.5,
-                'disk_usage' => 28.0,
-                'bandwidth_usage' => 1073741824 * 210, // 210 GB
-                'active_users' => 189,
-                'last_checked_at' => now(),
-            ]
-        );
-
-        $server3 = Server::updateOrCreate(
-            ['ip_address' => '128.199.200.15'],
-            [
-                'name' => 'SG-Singapore-01',
-                'ssh_port' => 22,
-                'ssh_username' => 'root',
-                'ssh_password' => 'VpsSecretPass2026!',
+                'ssh_password' => 'mktunnelroot123456@',
                 'ssh_auth_type' => 'password',
                 'os' => 'ubuntu-24.04',
-                'protocol' => 'HYSTERIA',
-                'country' => 'Singapore',
-                'country_code' => 'SG',
-                'auto_dns' => true,
-                'domain' => '27sep.ggff.net',
-                'hostname' => 'sg-node-1',
-                'status' => 'online',
-                'cpu_usage' => 12.3,
-                'ram_usage' => 29.8,
-                'disk_usage' => 21.0,
-                'bandwidth_usage' => 1073741824 * 98,
-                'active_users' => 95,
-                'last_checked_at' => now(),
-            ]
-        );
-
-        $server4 = Server::updateOrCreate(
-            ['ip_address' => '167.99.140.22'],
-            [
-                'name' => 'DE-Frankfurt-01',
-                'ssh_port' => 22,
-                'ssh_username' => 'root',
-                'ssh_password' => 'VpsSecretPass2026!',
-                'ssh_auth_type' => 'password',
-                'os' => 'debian-12',
-                'protocol' => 'OPENCONNECT WS',
+                'protocol' => 'XRAY REALITY',
+                'protocol_category' => 'V2RAY',
+                'mode_type' => 'V2RAY',
+                'badge_label' => 'VIP',
+                'sub_label' => 'REALITY 443 + Auto Fallback',
                 'country' => 'Germany',
                 'country_code' => 'DE',
-                'auto_dns' => true,
-                'domain' => '27sep.ggff.net',
-                'hostname' => 'de-node-1',
+                'flag_icon' => '🇩🇪',
+                'auto_dns' => false,
+                'domain' => 'mktunnelvpn.xyz',
+                'hostname' => 'eu-node-1',
                 'status' => 'online',
-                'cpu_usage' => 14.8,
-                'ram_usage' => 31.0,
-                'disk_usage' => 19.5,
-                'bandwidth_usage' => 1073741824 * 85,
-                'active_users' => 78,
-                'last_checked_at' => now(),
-            ]
-        );
-
-        $server5 = Server::updateOrCreate(
-            ['ip_address' => '143.198.88.90'],
-            [
-                'name' => 'US-NewYork-01',
-                'ssh_port' => 22,
-                'ssh_username' => 'root',
-                'ssh_password' => 'VpsSecretPass2026!',
-                'ssh_auth_type' => 'password',
-                'os' => 'ubuntu-22.04',
-                'protocol' => 'XRAY GRPC',
-                'country' => 'United States',
-                'country_code' => 'US',
-                'auto_dns' => true,
-                'domain' => '27sep.ggff.net',
-                'hostname' => 'us-node-1',
-                'status' => 'offline',
+                'is_active' => true,
+                'is_auto_select' => true,
+                'is_auto_eligible' => true,
                 'cpu_usage' => 0,
                 'ram_usage' => 0,
                 'disk_usage' => 0,
-                'bandwidth_usage' => 1073741824 * 42,
+                'bandwidth_usage' => 0,
                 'active_users' => 0,
-                'last_checked_at' => now()->subMinutes(15),
-            ]
-        );
-
-        // 6. DNS Records
-        DnsRecord::updateOrCreate(
-            ['hostname' => 'sa-mobily-1', 'domain' => '27sep.ggff.net'],
-            [
-                'server_id' => $server1->id,
-                'fqdn' => 'sa-mobily-1.27sep.ggff.net',
-                'ip_address' => '158.101.12.34',
-                'record_type' => 'A',
-                'ttl' => 1,
-                'proxied' => false,
-                'cloudflare_record_id' => 'cf_rec_sa_mobily_1',
-                'status' => 'operational',
                 'last_checked_at' => now(),
             ]
         );
 
+        // 6. Primary DNS Record for Real Contabo VPS
         DnsRecord::updateOrCreate(
-            ['hostname' => 'sa-stc-1', 'domain' => '27sep.ggff.net'],
+            ['hostname' => 'eu-node-1', 'domain' => 'mktunnelvpn.xyz'],
             [
-                'server_id' => $server2->id,
-                'fqdn' => 'sa-stc-1.27sep.ggff.net',
-                'ip_address' => '158.101.45.67',
+                'server_id' => $contaboServer->id,
+                'fqdn' => 'eu-node-1.mktunnelvpn.xyz',
+                'ip_address' => '89.116.28.187',
                 'record_type' => 'A',
                 'ttl' => 1,
                 'proxied' => false,
-                'cloudflare_record_id' => 'cf_rec_sa_stc_1',
-                'status' => 'operational',
-                'last_checked_at' => now(),
-            ]
-        );
-
-        DnsRecord::updateOrCreate(
-            ['hostname' => 'sg-node-1', 'domain' => '27sep.ggff.net'],
-            [
-                'server_id' => $server3->id,
-                'fqdn' => 'sg-node-1.27sep.ggff.net',
-                'ip_address' => '128.199.200.15',
-                'record_type' => 'A',
-                'ttl' => 1,
-                'proxied' => false,
-                'cloudflare_record_id' => 'cf_rec_sg_node_1',
+                'cloudflare_record_id' => null,
                 'status' => 'operational',
                 'last_checked_at' => now(),
             ]
@@ -333,25 +221,7 @@ class DatabaseSeeder extends Seeder
         AppSetting::set('login_attempt_limits', '5', 'security');
         AppSetting::set('api_rate_limits', '60', 'security');
 
-        // 9. Traffic Statistics (past 7 days for charts)
-        for ($i = 6; $i >= 0; $i--) {
-            $date = now()->subDays($i)->format('Y-m-d');
-            $up = rand(45, 95) * 1073741824;
-            $down = rand(120, 240) * 1073741824;
-            TrafficStatistic::updateOrCreate(
-                ['recorded_date' => $date, 'country_code' => 'ALL'],
-                [
-                    'upload_bytes' => $up,
-                    'download_bytes' => $down,
-                    'total_bytes' => $up + $down,
-                    'active_sessions' => rand(400, 580),
-                ]
-            );
-        }
-
-        // 10. Sample System Logs
-        SystemLog::log('system', 'VPN Administration Platform initialized successfully', 'success');
-        SystemLog::log('dns', 'Cloudflare DNS zones synchronized: 27sep.ggff.net', 'info');
-        SystemLog::log('vps', 'Automated health-check completed: 4 servers healthy, 1 server offline', 'info');
+        // 10. System Log
+        SystemLog::log('system', 'MK Tunnel VPN Administration Platform initialized with Contabo VPS (89.116.28.187)', 'success');
     }
 }

@@ -10,12 +10,74 @@ use App\Models\AdminLoginLog;
 use App\Models\TrafficStatistic;
 use App\Models\SystemLog;
 use App\Models\ApiLog;
+use App\Services\VpsAutomationService;
 
 class DashboardController extends Controller
 {
-    public function index()
+    private const DUMMY_SEEDER_IPS = [
+        '158.101.12.34',
+        '158.101.45.67',
+        '128.199.200.15',
+        '167.99.140.22',
+        '143.198.88.90',
+    ];
+
+    /**
+     * Remove legacy demo seeder servers and ensure the real Contabo VPS exists.
+     */
+    private function ensureRealServersOnly(VpsAutomationService $vpsService, bool $forcePoll = false)
     {
+        Server::whereIn('ip_address', self::DUMMY_SEEDER_IPS)->delete();
+
         $servers = Server::all();
+        if ($servers->isEmpty()) {
+            $real = Server::updateOrCreate(
+                ['ip_address' => '89.116.28.187'],
+                [
+                    'name' => 'MK-Contabo-EU-01',
+                    'server_name' => 'MK-Contabo-EU-01',
+                    'host_ip' => '89.116.28.187',
+                    'ssh_port' => 22,
+                    'ssh_username' => 'root',
+                    'ssh_password' => 'mktunnelroot123456@',
+                    'ssh_auth_type' => 'password',
+                    'os' => 'ubuntu-24.04',
+                    'protocol' => 'XRAY REALITY',
+                    'protocol_category' => 'V2RAY',
+                    'mode_type' => 'V2RAY',
+                    'badge_label' => 'VIP',
+                    'sub_label' => 'REALITY 443 + Auto Fallback',
+                    'country' => 'Germany',
+                    'country_code' => 'DE',
+                    'flag_icon' => '🇩🇪',
+                    'domain' => 'mktunnelvpn.xyz',
+                    'hostname' => 'eu-node-1',
+                    'status' => 'online',
+                    'is_active' => true,
+                    'is_auto_select' => true,
+                    'is_auto_eligible' => true,
+                ]
+            );
+            $servers = collect([$real]);
+            $forcePoll = true;
+        }
+
+        foreach ($servers as $server) {
+            $isStale = !$server->last_checked_at || $server->last_checked_at->lt(now()->subMinutes(2));
+            if ($forcePoll || $isStale) {
+                try {
+                    $vpsService->pollServerMetrics($server);
+                } catch (\Throwable $e) {
+                }
+            }
+        }
+
+        return Server::all();
+    }
+
+    public function index(VpsAutomationService $vpsService)
+    {
+        $servers = $this->ensureRealServersOnly($vpsService, false);
         $totalServers = $servers->count();
         $onlineServers = $servers->where('status', 'online')->count();
         $offlineServers = $servers->where('status', 'offline')->count();
@@ -83,9 +145,9 @@ class DashboardController extends Controller
         ));
     }
 
-    public function stats()
+    public function stats(VpsAutomationService $vpsService)
     {
-        $servers = Server::all();
+        $servers = $this->ensureRealServersOnly($vpsService, true);
         $onlineServers = $servers->where('status', 'online')->count();
         $totalUsers = $servers->where('status', 'online')->sum('active_users');
         $totalBandwidth = $servers->sum('bandwidth_usage');

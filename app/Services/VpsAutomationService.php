@@ -164,25 +164,28 @@ class VpsAutomationService
         $cpu = $server->cpu_usage;
         $ram = $server->ram_usage;
         $disk = $server->disk_usage;
+        $bandwidth = $server->bandwidth_usage;
         $activeUsers = $server->active_users;
+        $sshSucceeded = false;
 
-        // Attempt real SSH connection if credentials exist
+        // 1. Attempt real SSH telemetry if credentials exist
         if (!empty($server->ssh_password) || !empty($server->ssh_private_key)) {
             try {
-                $ssh = new SSH2($server->ip_address, $server->ssh_port, 4);
+                $ssh = new SSH2($server->ip_address, $server->ssh_port ?: 22, 4);
 
                 $authenticated = false;
                 if ($server->ssh_auth_type === 'key' && !empty($server->ssh_private_key)) {
                     $key = PublicKeyLoader::load($server->ssh_private_key, $server->ssh_password ?: false);
-                    $authenticated = $ssh->login($server->ssh_username, $key);
+                    $authenticated = $ssh->login($server->ssh_username ?: 'root', $key);
                 } else {
-                    $authenticated = $ssh->login($server->ssh_username, $server->ssh_password);
+                    $authenticated = $ssh->login($server->ssh_username ?: 'root', $server->ssh_password);
                 }
 
                 if ($authenticated) {
+                    $sshSucceeded = true;
                     $status = 'online';
 
-                    // Real CPU usage
+                    // Real CPU usage %
                     $cpuRaw = trim($ssh->exec("top -bn1 2>/dev/null | grep 'Cpu(s)' | awk '{print 100 - \$8}'"));
                     if (is_numeric($cpuRaw) && (float)$cpuRaw >= 0) {
                         $cpu = min(100, max(0, round((float)$cpuRaw, 1)));
@@ -200,16 +203,34 @@ class VpsAutomationService
                         $disk = min(100, max(0, round((float)$diskRaw, 1)));
                     }
 
-                    // Real active connections on VPN / Proxy ports (443, 80, 1194, 8080)
-                    $connRaw = trim($ssh->exec("netstat -tn 2>/dev/null | grep -E ':443|:80|:1194|:8080' | grep ESTABLISHED | wc -l"));
+                    // Real active VPN connections (ss works on Ubuntu 22/24 even without netstat)
+                    $connRaw = trim($ssh->exec("ss -tnH state established '( sport = :443 or sport = :8443 or sport = :80 or sport = :1194 )' 2>/dev/null | wc -l"));
                     if (is_numeric($connRaw)) {
                         $activeUsers = (int)$connRaw;
                     }
-                } else {
-                    $status = 'offline';
+
+                    // Real cumulative interface RX+TX bytes from /proc/net/dev (excluding loopback)
+                    $bwRaw = trim($ssh->exec("awk 'NR>2 && \$1 !~ /^lo:/ {rx+=\$2; tx+=\$10} END {printf \"%.0f\", rx+tx}' /proc/net/dev 2>/dev/null"));
+                    if (is_numeric($bwRaw) && (float)$bwRaw > 0) {
+                        $bandwidth = (int)$bwRaw;
+                    }
                 }
             } catch (\Throwable $e) {
-                // Keep existing telemetry if connection times out
+                // Fall back to direct TCP port 443 reachability check below
+            }
+        }
+
+        // 2. Fallback: direct TCP probe on VPN port 443 (works even if shared hosting blocks outbound SSH port 22)
+        if (!$sshSucceeded) {
+            $errno = 0;
+            $errstr = '';
+            $sock = @fsockopen($server->ip_address, 443, $errno, $errstr, 3);
+            if ($sock) {
+                fclose($sock);
+                $status = 'online';
+            } else {
+                $status = 'offline';
+                $activeUsers = 0;
             }
         }
 
@@ -218,6 +239,7 @@ class VpsAutomationService
             'cpu_usage' => $cpu,
             'ram_usage' => $ram,
             'disk_usage' => $disk,
+            'bandwidth_usage' => $bandwidth,
             'active_users' => $activeUsers,
             'last_checked_at' => now(),
         ]);
@@ -227,7 +249,7 @@ class VpsAutomationService
             'cpu_percent' => $cpu,
             'ram_percent' => $ram,
             'disk_percent' => $disk,
-            'bandwidth_bytes' => $server->bandwidth_usage,
+            'bandwidth_bytes' => $bandwidth,
             'active_connections' => $activeUsers,
             'recorded_at' => now(),
         ]);
@@ -237,6 +259,7 @@ class VpsAutomationService
             'cpu' => $cpu,
             'ram' => $ram,
             'disk' => $disk,
+            'bandwidth' => $bandwidth,
             'users' => $activeUsers,
         ];
     }

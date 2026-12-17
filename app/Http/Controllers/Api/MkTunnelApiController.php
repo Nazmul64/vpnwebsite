@@ -35,7 +35,7 @@ class MkTunnelApiController extends Controller
             [
                 'device_id' => $deviceUuid,
                 'device_model' => $deviceModel,
-                'remaining_seconds' => $settings->initial_free_seconds ?: 3600,
+                'remaining_seconds' => $settings->initial_free_seconds ?: 1560,
                 'total_ads_watched' => 0,
                 'last_active_at' => now(),
                 'is_blocked' => false,
