@@ -19,36 +19,36 @@ class RemoteConfigService
             'admob_status' => 'enabled', // 'enabled' or 'disabled'
             'ads_enabled' => true,
 
-            // AdMob IDs matching screenshot exactly
-            'admob_app_id' => 'ca-app-pub-3940256099942544~3347511713',
-            'admob_banner_id' => 'ca-app-pub-3940256099942544/6300978111',
-            'admob_interstitial_id' => 'ca-app-pub-3940256099942544/1033173712',
-            'admob_rewarded_interstitial_id' => 'ca-app-pub-3940256099942544/5354046379',
-            'admob_rewarded_id' => 'ca-app-pub-3940256099942544/5224354917',
-            'admob_native_id' => 'ca-app-pub-3940256099942544/2247696110',
-            'admob_app_open_id' => 'ca-app-pub-3940256099942544/9257390301',
+            // Real Production AdMob IDs
+            'admob_app_id' => 'ca-app-pub-7123383137224753~6165158796',
+            'admob_banner_id' => 'ca-app-pub-7123383137224753/9602354272',
+            'admob_interstitial_id' => 'ca-app-pub-7123383137224753/2226572923',
+            'admob_rewarded_interstitial_id' => 'ca-app-pub-7123383137224753/6065920595',
+            'admob_rewarded_id' => 'ca-app-pub-7123383137224753/9989512873',
+            'admob_native_id' => 'ca-app-pub-7123383137224753/5319815139',
+            'admob_app_open_id' => 'ca-app-pub-7123383137224753/3623590080',
 
-            // Specific granular toggles for EACH ad type
-            'banner_enabled' => true,
-            'interstitial_enabled' => true,
-            'rewarded_interstitial_enabled' => true,
+            // Specific granular toggles for EACH ad type (Video Ad ON by default)
+            'banner_enabled' => false,
+            'interstitial_enabled' => false,
+            'rewarded_interstitial_enabled' => false,
             'rewarded_enabled' => true,
-            'native_enabled' => true,
-            'app_open_enabled' => true,
+            'native_enabled' => false,
+            'app_open_enabled' => false,
 
             // Triggers
             'show_on_connect' => true,
             'show_on_disconnect' => true,
             'show_on_server_switch' => true,
-            'connect_ad_type' => 'interstitial', // 'interstitial', 'rewarded', 'rewarded_interstitial'
-            'reward_minutes' => 120,
+            'connect_ad_type' => 'rewarded', // 'interstitial', 'rewarded', 'rewarded_interstitial'
+            'reward_minutes' => 300,
 
             // Aliases
-            'banner_ad_unit_id' => 'ca-app-pub-3940256099942544/6300978111',
-            'interstitial_ad_unit_id' => 'ca-app-pub-3940256099942544/1033173712',
-            'rewarded_video_ad_unit_id' => 'ca-app-pub-3940256099942544/5224354917',
-            'app_open_ad_unit_id' => 'ca-app-pub-3940256099942544/9257390301',
-            'native_ad_unit_id' => 'ca-app-pub-3940256099942544/2247696110',
+            'banner_ad_unit_id' => 'ca-app-pub-7123383137224753/9602354272',
+            'interstitial_ad_unit_id' => 'ca-app-pub-7123383137224753/2226572923',
+            'rewarded_video_ad_unit_id' => 'ca-app-pub-7123383137224753/9989512873',
+            'app_open_ad_unit_id' => 'ca-app-pub-7123383137224753/3623590080',
+            'native_ad_unit_id' => 'ca-app-pub-7123383137224753/5319815139',
         ];
     }
 

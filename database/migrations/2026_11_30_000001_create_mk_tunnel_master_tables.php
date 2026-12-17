@@ -28,12 +28,12 @@ return new class extends Migration
                 $table->text('encryption_key')->nullable();
 
                 // AdMob IDs and individual switches
-                $table->string('admob_app_id', 100)->nullable()->default('ca-app-pub-3940256099942544~3347511713');
-                $table->string('admob_banner_id', 100)->nullable()->default('ca-app-pub-3940256099942544/6300978111');
-                $table->string('admob_interstitial_id', 100)->nullable()->default('ca-app-pub-3940256099942544/1033173712');
-                $table->string('admob_rewarded_id', 100)->nullable()->default('ca-app-pub-3940256099942544/5224354917');
-                $table->string('admob_native_id', 100)->nullable()->default('ca-app-pub-3940256099942544/2247696110');
-                $table->string('admob_app_open_id', 100)->nullable()->default('ca-app-pub-3940256099942544/9257390301');
+                $table->string('admob_app_id', 100)->nullable()->default('ca-app-pub-7123383137224753~6165158796');
+                $table->string('admob_banner_id', 100)->nullable()->default('ca-app-pub-7123383137224753/9602354272');
+                $table->string('admob_interstitial_id', 100)->nullable()->default('ca-app-pub-7123383137224753/2226572923');
+                $table->string('admob_rewarded_id', 100)->nullable()->default('ca-app-pub-7123383137224753/9989512873');
+                $table->string('admob_native_id', 100)->nullable()->default('ca-app-pub-7123383137224753/5319815139');
+                $table->string('admob_app_open_id', 100)->nullable()->default('ca-app-pub-7123383137224753/3623590080');
 
                 $table->string('admob_status', 20)->default('enabled'); // 'enabled', 'disabled'
                 $table->boolean('admob_banner_enabled')->default(true);
