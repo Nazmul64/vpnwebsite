@@ -10,6 +10,9 @@
         <p class="text-secondary small mb-0">Manage your servers</p>
     </div>
     <div class="d-flex align-items-center gap-2">
+        <a href="{{ route('admin.servers.create') }}" class="btn btn-sm btn-success fw-semibold">
+            <i class="fa-solid fa-plus me-1"></i> Add VLESS Server
+        </a>
         <a href="{{ route('admin.servers.logs') }}" class="btn btn-sm btn-outline-secondary">
             <i class="fa-solid fa-file-waveform me-1"></i> Logs
         </a>

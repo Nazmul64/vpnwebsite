@@ -24,12 +24,47 @@
                     <div class="row g-3 mb-4">
                         <div class="col-12 col-md-6">
                             <label class="form-label small fw-semibold text-secondary">Server Name</label>
-                            <input type="text" name="name" maxlength="15" class="form-control" value="{{ old('name', $server->name) }}" required>
+                            <input type="text" name="name" maxlength="60" class="form-control" value="{{ old('name', $server->name) }}" required>
                         </div>
 
                         <div class="col-12 col-md-6">
-                            <label class="form-label small fw-semibold text-secondary">IP Address (Read-only)</label>
-                            <input type="text" class="form-control" value="{{ $server->ip_address }}" disabled>
+                            <label class="form-label small fw-semibold text-secondary">Cloudflare Host / Domain</label>
+                            <input type="text" name="host" class="form-control font-monospace" value="{{ old('host', $server->host ?: $server->ip_address) }}" placeholder="e.g. de.mktunnelvpn.xyz">
+                        </div>
+
+                        <div class="col-6 col-md-3">
+                            <label class="form-label small fw-semibold text-secondary">Port</label>
+                            <input type="number" name="port" class="form-control font-monospace" value="{{ old('port', $server->port ?: 443) }}">
+                        </div>
+
+                        <div class="col-6 col-md-3">
+                            <label class="form-label small fw-semibold text-secondary">Security</label>
+                            <select name="security" class="form-select font-monospace">
+                                <option value="tls" {{ ($server->security ?: 'tls') === 'tls' ? 'selected' : '' }}>tls</option>
+                                <option value="none" {{ $server->security === 'none' ? 'selected' : '' }}>none</option>
+                            </select>
+                        </div>
+
+                        <div class="col-12 col-md-6">
+                            <label class="form-label small fw-semibold text-secondary">UUID (leave blank to keep current)</label>
+                            <input type="text" name="uuid" class="form-control font-monospace" value="" placeholder="••••••••-••••-••••-••••-••••••••••••">
+                        </div>
+
+                        <div class="col-12 col-md-4">
+                            <label class="form-label small fw-semibold text-secondary">WebSocket Path</label>
+                            <input type="text" name="ws_path" class="form-control font-monospace" value="{{ old('ws_path', $server->ws_path ?: '/mktunnel') }}">
+                        </div>
+
+                        <div class="col-12 col-md-5">
+                            <label class="form-label small fw-semibold text-secondary">SNI</label>
+                            <input type="text" name="sni" class="form-control font-monospace" value="{{ old('sni', $server->sni ?: $server->host) }}">
+                        </div>
+
+                        <div class="col-12 col-md-3 d-flex align-items-end">
+                            <div class="form-check form-switch mb-2">
+                                <input class="form-check-input" type="checkbox" name="is_active" id="isActiveEdit" value="1" {{ $server->is_active ? 'checked' : '' }}>
+                                <label class="form-check-label small" for="isActiveEdit">Active in App</label>
+                            </div>
                         </div>
 
                         <div class="col-12 col-md-6">
@@ -63,12 +98,12 @@
 
                         <div class="col-6 col-md-4">
                             <label class="form-label small fw-semibold text-secondary">SSH Port</label>
-                            <input type="number" name="ssh_port" class="form-control" value="{{ old('ssh_port', $server->ssh_port) }}" required>
+                            <input type="number" name="ssh_port" class="form-control" value="{{ old('ssh_port', $server->ssh_port ?: 22) }}">
                         </div>
 
                         <div class="col-6 col-md-4">
                             <label class="form-label small fw-semibold text-secondary">SSH Username</label>
-                            <input type="text" name="ssh_username" class="form-control" value="{{ old('ssh_username', $server->ssh_username) }}" required>
+                            <input type="text" name="ssh_username" class="form-control" value="{{ old('ssh_username', $server->ssh_username ?: 'root') }}">
                         </div>
 
                         <div class="col-12 col-md-4">

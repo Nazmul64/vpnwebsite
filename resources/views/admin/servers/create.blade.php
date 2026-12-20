@@ -27,15 +27,22 @@
                     <div class="row g-3 mb-4">
                         <!-- Server Name -->
                         <div class="col-12 col-md-6">
-                            <label class="form-label small fw-semibold text-secondary">Server Name (Max 15 Chars) <span class="text-danger">*</span></label>
-                            <input type="text" name="name" maxlength="15" class="form-control @error('name') is-invalid @enderror" value="{{ old('name') }}" placeholder="e.g. KSA-Mobily-02" required>
+                            <label class="form-label small fw-semibold text-secondary">Server Name <span class="text-danger">*</span></label>
+                            <input type="text" name="name" maxlength="60" class="form-control @error('name') is-invalid @enderror" value="{{ old('name') }}" placeholder="e.g. Singapore - SG" required>
                             @error('name') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         </div>
 
-                        <!-- Public IP -->
+                        <!-- VLESS Cloudflare Host -->
                         <div class="col-12 col-md-6">
-                            <label class="form-label small fw-semibold text-secondary">Public IPv4 Address <span class="text-danger">*</span></label>
-                            <input type="text" name="ip_address" id="ipAddressInput" class="form-control @error('ip_address') is-invalid @enderror" value="{{ old('ip_address') }}" placeholder="158.101.x.x" required>
+                            <label class="form-label small fw-semibold text-secondary">Cloudflare Host / Domain (VLESS) <span class="text-danger">*</span></label>
+                            <input type="text" name="host" class="form-control font-monospace @error('host') is-invalid @enderror" value="{{ old('host') }}" placeholder="e.g. sg.mktunnelvpn.xyz">
+                            @error('host') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                        </div>
+
+                        <!-- Public IP (optional for VLESS behind Cloudflare) -->
+                        <div class="col-12 col-md-6">
+                            <label class="form-label small fw-semibold text-secondary">Public IPv4 (Legacy SSH only — never exposed)</label>
+                            <input type="text" name="ip_address" id="ipAddressInput" class="form-control @error('ip_address') is-invalid @enderror" value="{{ old('ip_address') }}" placeholder="Leave blank for Cloudflare VLESS">
                             @error('ip_address') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         </div>
 
@@ -48,6 +55,7 @@
                                 <option value="Germany" data-code="DE">Germany (🇩🇪)</option>
                                 <option value="United States" data-code="US">United States (🇺🇸)</option>
                                 <option value="United Kingdom" data-code="GB">United Kingdom (🇬🇧)</option>
+                                <option value="Turkey" data-code="TR">Turkey (🇹🇷)</option>
                                 <option value="Canada" data-code="CA">Canada (🇨🇦)</option>
                                 <option value="France" data-code="FR">France (🇫🇷)</option>
                                 <option value="Bangladesh" data-code="BD">Bangladesh (🇧🇩)</option>
@@ -70,20 +78,56 @@
                     </div>
 
                     <h5 class="fw-bold mb-3 text-white border-bottom border-secondary-subtle pb-2">
-                        <i class="fa-solid fa-key text-warning me-2"></i>2. SSH Access & Authentication
+                        <i class="fa-solid fa-shield-halved text-success me-2"></i>2. VLESS + WS + TLS Settings (Cloudflare Proxy)
+                    </h5>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-6 col-md-3">
+                            <label class="form-label small fw-semibold text-secondary">Port</label>
+                            <input type="number" name="port" class="form-control font-monospace" value="{{ old('port', 443) }}">
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label class="form-label small fw-semibold text-secondary">Security</label>
+                            <select name="security" class="form-select font-monospace">
+                                <option value="tls" selected>tls</option>
+                                <option value="none">none</option>
+                            </select>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label small fw-semibold text-secondary">UUID</label>
+                            <input type="text" name="uuid" class="form-control font-monospace" value="{{ old('uuid') }}" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <label class="form-label small fw-semibold text-secondary">WebSocket Path</label>
+                            <input type="text" name="ws_path" class="form-control font-monospace" value="{{ old('ws_path', '/mktunnel') }}">
+                        </div>
+                        <div class="col-12 col-md-5">
+                            <label class="form-label small fw-semibold text-secondary">SNI</label>
+                            <input type="text" name="sni" class="form-control font-monospace" value="{{ old('sni') }}" placeholder="Same as host if blank">
+                        </div>
+                        <div class="col-12 col-md-3 d-flex align-items-end">
+                            <div class="form-check form-switch mb-2">
+                                <input class="form-check-input" type="checkbox" name="is_active" id="isActiveToggle" value="1" checked>
+                                <label class="form-check-label small" for="isActiveToggle">Active in App</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <h5 class="fw-bold mb-3 text-white border-bottom border-secondary-subtle pb-2">
+                        <i class="fa-solid fa-key text-warning me-2"></i>3. SSH Access & Authentication (Optional for VLESS)
                     </h5>
 
                     <div class="row g-3 mb-4">
                         <!-- Port -->
                         <div class="col-6 col-md-4">
-                            <label class="form-label small fw-semibold text-secondary">SSH Port <span class="text-danger">*</span></label>
-                            <input type="number" name="ssh_port" id="sshPortInput" class="form-control" value="{{ old('ssh_port', 22) }}" required>
+                            <label class="form-label small fw-semibold text-secondary">SSH Port</label>
+                            <input type="number" name="ssh_port" id="sshPortInput" class="form-control" value="{{ old('ssh_port', 22) }}">
                         </div>
 
                         <!-- Username -->
                         <div class="col-6 col-md-4">
-                            <label class="form-label small fw-semibold text-secondary">SSH Username <span class="text-danger">*</span></label>
-                            <input type="text" name="ssh_username" id="sshUserInput" class="form-control" value="{{ old('ssh_username', 'root') }}" required>
+                            <label class="form-label small fw-semibold text-secondary">SSH Username</label>
+                            <input type="text" name="ssh_username" id="sshUserInput" class="form-control" value="{{ old('ssh_username', 'root') }}">
                         </div>
 
                         <!-- Auth Method -->
@@ -118,7 +162,7 @@
                             <label class="form-label small fw-semibold text-secondary">Supported Profile <span class="text-danger">*</span></label>
                             <select name="protocol" class="form-select" required>
                                 @foreach($protocols as $p)
-                                    <option value="{{ $p }}" {{ $p === 'OPENVPN WS' ? 'selected' : '' }}>{{ $p }}</option>
+                                    <option value="{{ $p }}" {{ $p === 'vless' ? 'selected' : '' }}>{{ $p }}</option>
                                 @endforeach
                             </select>
                             <small class="text-secondary d-block mt-1">Section 5.2 configuration template</small>

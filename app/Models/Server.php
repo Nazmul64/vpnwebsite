@@ -32,6 +32,12 @@ class Server extends Model
         'mode_type',
         'badge_label',
         'sub_label',
+        'host',
+        'port',
+        'uuid',
+        'ws_path',
+        'sni',
+        'security',
         'country',
         'country_code',
         'flag_icon',
@@ -63,9 +69,20 @@ class Server extends Model
         'last_checked_at',
     ];
 
+    protected $hidden = [
+        'uuid',
+        'ssh_password',
+        'ssh_private_key',
+        'ip_address',
+        'host_ip',
+        'auth_password',
+        'vpn_password',
+    ];
+
     protected function casts(): array
     {
         return [
+            'port' => 'integer',
             'ssh_port' => 'integer',
             'ws_port' => 'integer',
             'wss_port' => 'integer',
@@ -115,7 +132,35 @@ class Server extends Model
 
     public function getEffectiveHostAttribute(): string
     {
-        return $this->host_ip ?: $this->ip_address;
+        return $this->host ?: ($this->host_ip ?: $this->ip_address);
+    }
+
+    /**
+     * Dynamically construct a standard VLESS + WS + TLS URI for this server.
+     */
+    public function buildVlessUri(): string
+    {
+        $host = trim((string) ($this->host ?: $this->domain));
+        $port = (int) ($this->port ?: 443);
+        $security = trim((string) ($this->security ?: 'tls'));
+        $sni = trim((string) ($this->sni ?: $host));
+        $wsPath = trim((string) ($this->ws_path ?: '/mktunnel'));
+        if (!str_starts_with($wsPath, '/')) {
+            $wsPath = '/' . $wsPath;
+        }
+        $name = trim((string) ($this->server_name ?: $this->name));
+
+        return sprintf(
+            'vless://%s@%s:%d?encryption=none&security=%s&sni=%s&fp=chrome&type=ws&host=%s&path=%s#%s',
+            rawurlencode(trim((string) $this->uuid)),
+            $host,
+            $port,
+            rawurlencode($security),
+            rawurlencode($sni),
+            rawurlencode($host),
+            rawurlencode($wsPath),
+            rawurlencode($name)
+        );
     }
 
     public function getFormattedBandwidthAttribute(): string

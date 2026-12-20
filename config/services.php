@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    'vpn_app' => [
+        'aes_key' => env('APP_VPN_AES_KEY'),
+        'hmac_secret' => env('APP_VPN_HMAC_SECRET'),
+    ],
+
 ];

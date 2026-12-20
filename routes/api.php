@@ -6,11 +6,16 @@ use App\Http\Controllers\Api\MkTunnelApiController;
 use App\Http\Controllers\Api\DrawerApiController;
 use App\Http\Controllers\Api\CustomSetupController;
 use App\Http\Controllers\Api\GlobalNetworkApiController;
+use App\Http\Controllers\Api\VlessServerApiController;
 use App\Http\Middleware\LogApiRequests;
 
 Route::middleware([LogApiRequests::class])->group(function () {
     // Standard /api/v1 prefix matching SRS Section 8
     Route::prefix('v1')->group(function () {
+        // Production Encrypted VLESS Server Feed (HMAC + Timestamp + Rate Limit, no Sanctum)
+        Route::get('/servers', [VlessServerApiController::class, 'index'])
+            ->middleware(['throttle:30,1', 'verify.app.signature']);
+
         // 8.1 Device Registration & Handshake
         Route::post('/init', [MkTunnelApiController::class, 'init']);
         Route::post('/app/handshake', [MkTunnelApiController::class, 'init']);

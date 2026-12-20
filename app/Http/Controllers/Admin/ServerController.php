@@ -73,6 +73,7 @@ class ServerController extends Controller
     {
         $domains = Domain::where('is_active', true)->get();
         $protocols = [
+            'vless',
             'OPENVPN WS',
             'OPENVPN HTTP',
             'OPENVPN3 WS',
@@ -90,9 +91,18 @@ class ServerController extends Controller
 
     public function store(Request $request)
     {
+        $isVless = strtolower((string) $request->input('protocol')) === 'vless' || $request->filled('uuid');
+
         $validated = $request->validate([
-            'name' => 'required|string|max:15',
-            'ip_address' => 'required|ip|unique:servers,ip_address',
+            'name' => 'required|string|max:60',
+            'host' => $isVless ? 'required|string|max:150' : 'nullable|string|max:150',
+            'ip_address' => $isVless ? 'nullable|string|max:150' : 'required|ip|unique:servers,ip_address',
+            'port' => 'nullable|integer|min:1|max:65535',
+            'uuid' => $isVless ? 'required|string|max:64' : 'nullable|string|max:64',
+            'ws_path' => 'nullable|string|max:120',
+            'sni' => 'nullable|string|max:150',
+            'security' => 'nullable|string|max:30',
+            'is_active' => 'nullable|boolean',
             'ssh_port' => 'nullable|integer|min:1|max:65535',
             'ssh_username' => 'nullable|string|max:50',
             'ssh_password' => 'nullable|string',
@@ -104,16 +114,44 @@ class ServerController extends Controller
             'country_code' => 'nullable|string|max:5',
             'auto_dns' => 'nullable|boolean',
             'domain' => 'nullable|string',
-            'hostname' => 'nullable|string|max:15|regex:/^[a-zA-Z0-9\-]+$/',
+            'hostname' => 'nullable|string|max:30|regex:/^[a-zA-Z0-9\-]+$/',
         ]);
 
+        $validated['server_name'] = $validated['name'];
         $validated['ssh_port'] = $validated['ssh_port'] ?? 22;
         $validated['ssh_username'] = $validated['ssh_username'] ?? 'root';
         $validated['ssh_auth_type'] = $validated['ssh_auth_type'] ?? 'password';
-        $validated['os'] = $validated['os'] ?? 'ubuntu-22.04';
-        $validated['protocol'] = $validated['protocol'] ?? 'OPENVPN WS';
+        $validated['os'] = $validated['os'] ?? 'ubuntu-24.04';
+        $validated['protocol'] = $validated['protocol'] ?? ($isVless ? 'vless' : 'OPENVPN WS');
         $validated['domain'] = $validated['domain'] ?? 'mktunnelvpn.xyz';
-        $validated['auto_dns'] = $request->has('auto_dns') ? $request->boolean('auto_dns') : true;
+        $validated['auto_dns'] = $request->boolean('auto_dns', !$isVless);
+        $validated['is_active'] = $request->has('is_active') ? $request->boolean('is_active') : true;
+
+        if ($isVless) {
+            $host = trim((string) ($validated['host'] ?? $validated['ip_address']));
+            $validated['host'] = $host;
+            $validated['host_ip'] = $host;
+            $validated['ip_address'] = $host;
+            $validated['port'] = (int) ($validated['port'] ?? 443);
+            $validated['wss_port'] = $validated['port'];
+            $validated['ws_path'] = '/' . ltrim(trim((string) ($validated['ws_path'] ?? '/mktunnel')), '/');
+            $validated['sni'] = trim((string) ($validated['sni'] ?: $host));
+            $validated['security'] = trim((string) ($validated['security'] ?? 'tls'));
+            $validated['protocol_category'] = 'V2RAY';
+            $validated['mode_type'] = 'V2RAY';
+            $validated['badge_label'] = 'VIP';
+            $validated['sub_label'] = 'Ultra Fast';
+            $validated['status'] = $validated['is_active'] ? 'online' : 'offline';
+            $validated['country'] = $validated['country'] ?: 'Germany';
+            $validated['country_code'] = strtoupper($validated['country_code'] ?: 'DE');
+            $validated['is_auto_eligible'] = true;
+
+            $server = Server::create($validated);
+            SystemLog::log('vps', "New VLESS server added: '{$server->name}' [{$server->country_code}]", 'success');
+
+            return redirect()->route('admin.servers.index')
+                ->with('success', "VLESS server '{$server->name}' added and live in the app immediately!");
+        }
 
         if (empty($validated['country']) || empty($validated['country_code'])) {
             $geo = $this->detectCountryByIp($validated['ip_address']);
@@ -170,6 +208,7 @@ class ServerController extends Controller
     {
         $domains = Domain::where('is_active', true)->get();
         $protocols = [
+            'vless',
             'OPENVPN WS',
             'OPENVPN HTTP',
             'OPENVPN3 WS',
@@ -188,25 +227,49 @@ class ServerController extends Controller
     public function update(Request $request, Server $server)
     {
         $validated = $request->validate([
-            'name' => 'required|string|max:15',
-            'ssh_port' => 'required|integer|min:1|max:65535',
-            'ssh_username' => 'required|string|max:50',
+            'name' => 'required|string|max:60',
+            'host' => 'nullable|string|max:150',
+            'port' => 'nullable|integer|min:1|max:65535',
+            'uuid' => 'nullable|string|max:64',
+            'ws_path' => 'nullable|string|max:120',
+            'sni' => 'nullable|string|max:150',
+            'security' => 'nullable|string|max:30',
+            'is_active' => 'nullable|boolean',
+            'ssh_port' => 'nullable|integer|min:1|max:65535',
+            'ssh_username' => 'nullable|string|max:50',
             'ssh_password' => 'nullable|string',
-            'ssh_auth_type' => 'required|in:password,key',
+            'ssh_auth_type' => 'nullable|in:password,key',
             'ssh_private_key' => 'nullable|string',
-            'os' => 'required|string',
+            'os' => 'nullable|string',
             'protocol' => 'required|string',
             'country' => 'required|string',
             'country_code' => 'required|string|max:5',
             'auto_dns' => 'nullable|boolean',
             'domain' => 'nullable|string',
-            'hostname' => 'nullable|string|max:15',
+            'hostname' => 'nullable|string|max:30',
         ]);
 
+        $validated['server_name'] = $validated['name'];
         $validated['auto_dns'] = $request->boolean('auto_dns');
+        $validated['is_active'] = $request->boolean('is_active', true);
 
+        if (!empty($validated['host'])) {
+            $host = trim($validated['host']);
+            $validated['host'] = $host;
+            $validated['host_ip'] = $host;
+            $validated['ip_address'] = $host;
+        }
+        if (!empty($validated['ws_path'])) {
+            $validated['ws_path'] = '/' . ltrim(trim($validated['ws_path']), '/');
+        }
+        if (empty($validated['uuid'])) {
+            unset($validated['uuid']);
+        }
         if (empty($validated['ssh_password'])) {
             unset($validated['ssh_password']);
+        }
+        if (strtolower($validated['protocol']) === 'vless') {
+            $validated['status'] = $validated['is_active'] ? 'online' : 'offline';
         }
 
         $server->update($validated);

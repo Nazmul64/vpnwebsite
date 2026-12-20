@@ -34,19 +34,16 @@ class MobileApiController extends Controller
      */
     public function servers()
     {
-        $servers = Server::where('status', 'online')->get()->map(function (Server $s) {
+        $servers = Server::where('is_active', true)->orderBy('sort_order')->orderBy('id')->get()->map(function (Server $s) {
             return [
                 'id' => (string) $s->id,
-                'name' => $s->name,
-                'ip_address' => $s->ip_address,
-                'hostname' => $s->hostname ? ($s->hostname . '.' . $s->domain) : $s->ip_address,
-                'port' => 443,
+                'name' => $s->server_name ?: $s->name,
+                'port' => (int) ($s->port ?: 443),
                 'country' => $s->country,
                 'country_code' => $s->country_code,
                 'flag_emoji' => $this->getFlagEmoji($s->country_code),
                 'protocol' => $s->protocol,
                 'status' => $s->status,
-                'ping_ms' => rand(40, 160),
                 'active_users' => $s->active_users,
             ];
         });

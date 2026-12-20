@@ -113,7 +113,6 @@ class MkTunnelApiController extends Controller
                 'country' => $s->country,
                 'country_code' => $s->country_code,
                 'flag_icon' => $s->flag_icon ?: $this->getFlagEmoji($s->country_code),
-                'host_ip' => $s->host_ip ?: $s->ip_address,
                 'protocol_category' => $category,
                 'mode_type' => $s->mode_type ?: $category,
                 'badge_label' => $s->badge_label ?: $category,
@@ -191,7 +190,6 @@ class MkTunnelApiController extends Controller
                 'all' => $allServers->map(fn($s) => [
                     'id' => (string) $s->id,
                     'name' => $s->server_name ?: $s->name,
-                    'host' => $s->host_ip ?: $s->ip_address,
                     'country' => $s->country,
                     'country_code' => $s->country_code,
                     'flag_emoji' => $this->getFlagEmoji($s->country_code),

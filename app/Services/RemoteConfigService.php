@@ -99,23 +99,15 @@ class RemoteConfigService
             ->map(function (Server $s) {
                 return [
                     'id' => (string) $s->id,
-                    'name' => $s->name,
-                    'ip_address' => $s->ip_address,
-                    'hostname' => $s->hostname ? ($s->hostname . '.' . $s->domain) : $s->ip_address,
-                    'port' => 443,
+                    'name' => $s->server_name ?: $s->name,
+                    'port' => (int) ($s->port ?: 443),
                     'country' => $s->country,
                     'country_code' => $s->country_code,
                     'flag_emoji' => $this->getFlagEmoji($s->country_code),
                     'protocol' => $s->protocol,
                     'status' => $s->status,
-                    'ping_ms' => rand(45, 180),
                     'load_percent' => (int) round(($s->cpu_usage + $s->ram_usage) / 2),
                     'active_users' => $s->active_users,
-                    'payload_meta' => [
-                        'sni' => $s->hostname ? ($s->hostname . '.' . $s->domain) : 'mobily.com.sa',
-                        'path' => '/vpn-ws',
-                        'type' => str_contains($s->protocol, 'WS') ? 'websocket' : 'direct',
-                    ],
                 ];
             });
 

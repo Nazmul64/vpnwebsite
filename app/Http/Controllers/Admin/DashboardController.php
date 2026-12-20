@@ -32,26 +32,29 @@ class DashboardController extends Controller
         $servers = Server::all();
         if ($servers->isEmpty()) {
             $real = Server::updateOrCreate(
-                ['ip_address' => '89.116.28.187'],
+                ['host' => 'de.mktunnelvpn.xyz'],
                 [
-                    'name' => 'MK-Contabo-EU-01',
-                    'server_name' => 'MK-Contabo-EU-01',
-                    'host_ip' => '89.116.28.187',
-                    'ssh_port' => 22,
-                    'ssh_username' => 'root',
-                    'ssh_password' => 'mktunnelroot123456@',
-                    'ssh_auth_type' => 'password',
-                    'os' => 'ubuntu-24.04',
-                    'protocol' => 'XRAY REALITY',
+                    'name' => 'Germany - DE',
+                    'server_name' => 'Germany - DE',
+                    'host' => 'de.mktunnelvpn.xyz',
+                    'host_ip' => 'de.mktunnelvpn.xyz',
+                    'ip_address' => 'de.mktunnelvpn.xyz',
+                    'port' => 443,
+                    'wss_port' => 443,
+                    'uuid' => '9bc6973e-70ff-494f-85d1-b89e0883a97f',
+                    'ws_path' => '/mktunnel',
+                    'sni' => 'de.mktunnelvpn.xyz',
+                    'security' => 'tls',
+                    'protocol' => 'vless',
                     'protocol_category' => 'V2RAY',
                     'mode_type' => 'V2RAY',
                     'badge_label' => 'VIP',
-                    'sub_label' => 'REALITY 443 + Auto Fallback',
+                    'sub_label' => 'Ultra Fast',
                     'country' => 'Germany',
                     'country_code' => 'DE',
                     'flag_icon' => '🇩🇪',
                     'domain' => 'mktunnelvpn.xyz',
-                    'hostname' => 'eu-node-1',
+                    'hostname' => 'de',
                     'status' => 'online',
                     'is_active' => true,
                     'is_auto_select' => true,
@@ -59,7 +62,6 @@ class DashboardController extends Controller
                 ]
             );
             $servers = collect([$real]);
-            $forcePoll = true;
         }
 
         foreach ($servers as $server) {

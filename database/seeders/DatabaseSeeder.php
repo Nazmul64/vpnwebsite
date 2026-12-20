@@ -106,65 +106,17 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        // 5. Real Production Server (Contabo EU VPS — no dummy/hardcoded fake servers)
+        // 5. Real Production Cloudflare-Proxied VLESS Server (no raw VPS IPs or dummy servers)
         Server::whereIn('ip_address', [
             '158.101.12.34',
             '158.101.45.67',
             '128.199.200.15',
             '167.99.140.22',
             '143.198.88.90',
+            '89.116.28.187',
         ])->delete();
 
-        $contaboServer = Server::updateOrCreate(
-            ['ip_address' => '89.116.28.187'],
-            [
-                'name' => 'MK-Contabo-EU-01',
-                'server_name' => 'MK-Contabo-EU-01',
-                'host_ip' => '89.116.28.187',
-                'ssh_port' => 22,
-                'ssh_username' => 'root',
-                'ssh_password' => 'mktunnelroot123456@',
-                'ssh_auth_type' => 'password',
-                'os' => 'ubuntu-24.04',
-                'protocol' => 'XRAY REALITY',
-                'protocol_category' => 'V2RAY',
-                'mode_type' => 'V2RAY',
-                'badge_label' => 'VIP',
-                'sub_label' => 'REALITY 443 + Auto Fallback',
-                'country' => 'Germany',
-                'country_code' => 'DE',
-                'flag_icon' => '🇩🇪',
-                'auto_dns' => false,
-                'domain' => 'mktunnelvpn.xyz',
-                'hostname' => 'eu-node-1',
-                'status' => 'online',
-                'is_active' => true,
-                'is_auto_select' => true,
-                'is_auto_eligible' => true,
-                'cpu_usage' => 0,
-                'ram_usage' => 0,
-                'disk_usage' => 0,
-                'bandwidth_usage' => 0,
-                'active_users' => 0,
-                'last_checked_at' => now(),
-            ]
-        );
-
-        // 6. Primary DNS Record for Real Contabo VPS
-        DnsRecord::updateOrCreate(
-            ['hostname' => 'eu-node-1', 'domain' => 'mktunnelvpn.xyz'],
-            [
-                'server_id' => $contaboServer->id,
-                'fqdn' => 'eu-node-1.mktunnelvpn.xyz',
-                'ip_address' => '89.116.28.187',
-                'record_type' => 'A',
-                'ttl' => 1,
-                'proxied' => false,
-                'cloudflare_record_id' => null,
-                'status' => 'operational',
-                'last_checked_at' => now(),
-            ]
-        );
+        $this->call(VlessServerSeeder::class);
 
         // 7. App Remote Configuration (Section 7 & 16)
         $features = [

@@ -13,6 +13,9 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->redirectGuestsTo(fn () => route('login'));
+        $middleware->alias([
+            'verify.app.signature' => \App\Http\Middleware\VerifyAppSignature::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //
