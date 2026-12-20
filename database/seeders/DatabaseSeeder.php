@@ -29,8 +29,8 @@ class DatabaseSeeder extends Seeder
             ['username' => 'admin'],
             [
                 'name' => 'System Administrator',
-                'email' => 'admin@vpn.com',
-                'password' => Hash::make('password'),
+                'email' => 'admin@gmail.com',
+                'password' => Hash::make('admin@gmail.com'),
                 'role' => 'superadmin',
                 'is_active' => true,
             ]
