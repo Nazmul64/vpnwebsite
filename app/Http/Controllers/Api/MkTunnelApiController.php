@@ -14,6 +14,7 @@ use App\Models\Voucher;
 use App\Models\VoucherLog;
 use App\Models\Notification;
 use App\Models\SystemLog;
+use App\Models\TrafficStatistic;
 
 class MkTunnelApiController extends Controller
 {
@@ -58,27 +59,8 @@ class MkTunnelApiController extends Controller
             'needs_config_update' => $needsUpdate,
             'force_update' => (bool) $settings->force_update,
             'update_url' => $settings->update_url,
-            'admob' => (function () use ($settings) {
-                $appAds = \App\Models\AppConfig::first()?->ads_config ?? [];
-                return [
-                    'app_id' => $settings->admob_app_id,
-                    'banner' => $settings->admob_banner_id,
-                    'interstitial' => $settings->admob_interstitial_id,
-                    'rewarded_interstitial' => $appAds['admob_rewarded_interstitial_id'] ?? 'ca-app-pub-7123383137224753/6065920595',
-                    'rewarded' => $settings->admob_rewarded_id,
-                    'native' => $settings->admob_native_id,
-                    'app_open' => $settings->admob_app_open_id,
-                    'status' => $settings->admob_status,
-                    'admob_status' => $settings->admob_status,
-                    'banner_enabled' => (bool) $settings->admob_banner_enabled,
-                    'interstitial_enabled' => (bool) $settings->admob_interstitial_enabled,
-                    'rewarded_interstitial_enabled' => (bool) ($appAds['rewarded_interstitial_enabled'] ?? false),
-                    'rewarded_enabled' => (bool) $settings->admob_rewarded_enabled,
-                    'native_enabled' => (bool) $settings->admob_native_enabled,
-                    'app_open_enabled' => (bool) $settings->admob_app_open_enabled,
-                    'ad_delay_seconds' => $settings->ad_delay_seconds ?: 3,
-                ];
-            })(),
+            'admob' => $this->buildAdsPayload($settings, false),
+            'startio' => $this->buildStartIoPayload($settings),
             'telegram' => [
                 'channel' => $settings->telegram_channel_url,
                 'group' => $settings->telegram_group_url,
@@ -206,28 +188,8 @@ class MkTunnelApiController extends Controller
             ],
             'preset_configs' => $presets,
             'dns_modes' => $dnsModes,
-            'admob' => (function () use ($settings) {
-                $appAds = \App\Models\AppConfig::first()?->ads_config ?? [];
-                return [
-                    'status' => $settings->admob_status,
-                    'admob_status' => $settings->admob_status,
-                    'app_id' => $settings->admob_app_id,
-                    'banner_id' => $settings->admob_banner_id,
-                    'interstitial_id' => $settings->admob_interstitial_id,
-                    'rewarded_interstitial_id' => $appAds['admob_rewarded_interstitial_id'] ?? 'ca-app-pub-7123383137224753/6065920595',
-                    'rewarded_id' => $settings->admob_rewarded_id,
-                    'native_id' => $settings->admob_native_id,
-                    'app_open_id' => $settings->admob_app_open_id,
-                    'banner_enabled' => (bool) $settings->admob_banner_enabled,
-                    'interstitial_enabled' => (bool) $settings->admob_interstitial_enabled,
-                    'rewarded_interstitial_enabled' => (bool) ($appAds['rewarded_interstitial_enabled'] ?? false),
-                    'rewarded_enabled' => (bool) $settings->admob_rewarded_enabled,
-                    'native_enabled' => (bool) $settings->admob_native_enabled,
-                    'app_open_enabled' => (bool) $settings->admob_app_open_enabled,
-                    'ad_delay_seconds' => $settings->ad_delay_seconds ?: 3,
-                    'reward_add_seconds' => $settings->reward_add_seconds ?: 18000,
-                ];
-            })(),
+            'admob' => $this->buildAdsPayload($settings, true),
+            'startio' => $this->buildStartIoPayload($settings),
             'telegram' => [
                 'channel' => $settings->telegram_channel_url,
                 'group' => $settings->telegram_group_url,
@@ -380,22 +342,43 @@ class MkTunnelApiController extends Controller
     public function heartbeat(Request $request): JsonResponse
     {
         $deviceUuid = $request->input('device_uuid') ?: $request->header('X-HWID');
-        if ($deviceUuid) {
-            $device = DeviceUser::where('device_uuid', $deviceUuid)->first();
-            if ($device) {
-                // Decrement if connected
-                if ($request->boolean('is_connected') && $device->remaining_seconds > 0) {
-                    $secondsToDeduct = min($device->remaining_seconds, 60);
-                    $device->decrement('remaining_seconds', $secondsToDeduct);
-                }
-                $device->update(['last_active_at' => now()]);
+        $isConnected = $request->boolean('is_connected');
+        $serverId = $request->input('server_id');
+        $upDelta = max(0, (int) $request->input('upload_bytes_delta', 0));
+        $downDelta = max(0, (int) $request->input('download_bytes_delta', 0));
 
-                return response()->json([
-                    'success' => true,
-                    'remaining_seconds' => $device->remaining_seconds,
-                    'is_blocked' => (bool) $device->is_blocked,
-                ]);
+        if ($upDelta > 0 || $downDelta > 0) {
+            $this->recordBandwidthDelta($serverId, $upDelta, $downDelta);
+        }
+
+        if ($deviceUuid) {
+            $device = DeviceUser::firstOrCreate(
+                ['device_uuid' => $deviceUuid],
+                [
+                    'device_id' => $deviceUuid,
+                    'device_model' => $request->input('device_model', 'Android Device'),
+                    'remaining_seconds' => 1560,
+                    'last_active_at' => now(),
+                ]
+            );
+
+            // Decrement if connected
+            if ($isConnected && $device->remaining_seconds > 0) {
+                $secondsToDeduct = min($device->remaining_seconds, max(1, (int) $request->input('elapsed_seconds', 30)));
+                $device->decrement('remaining_seconds', $secondsToDeduct);
             }
+
+            $updateData = ['last_active_at' => now()];
+            if ($isConnected) {
+                $updateData['last_connected_at'] = now();
+            }
+            $device->update($updateData);
+
+            return response()->json([
+                'success' => true,
+                'remaining_seconds' => $device->remaining_seconds,
+                'is_blocked' => (bool) $device->is_blocked,
+            ]);
         }
 
         return response()->json(['success' => true]);
@@ -407,13 +390,21 @@ class MkTunnelApiController extends Controller
     public function vpnConnect(Request $request): JsonResponse
     {
         $serverId = $request->input('server_id');
-        if ($serverId) {
-            Server::where('id', $serverId)->increment('active_users');
+        $server = ($serverId ? Server::find($serverId) : null) ?? Server::where('status', 'online')->first();
+        if ($server) {
+            $server->increment('active_users');
         }
 
         $deviceUuid = $request->input('device_uuid') ?: $request->header('X-HWID');
         if ($deviceUuid) {
-            DeviceUser::where('device_uuid', $deviceUuid)->update(['last_connected_at' => now()]);
+            DeviceUser::updateOrCreate(
+                ['device_uuid' => $deviceUuid],
+                [
+                    'device_id' => $deviceUuid,
+                    'last_active_at' => now(),
+                    'last_connected_at' => now(),
+                ]
+            );
         }
 
         return response()->json(['success' => true, 'message' => 'Session started']);
@@ -425,11 +416,51 @@ class MkTunnelApiController extends Controller
     public function vpnDisconnect(Request $request): JsonResponse
     {
         $serverId = $request->input('server_id');
-        if ($serverId) {
-            Server::where('id', $serverId)->where('active_users', '>', 0)->decrement('active_users');
+        $upDelta = max(0, (int) $request->input('upload_bytes_delta', 0));
+        $downDelta = max(0, (int) $request->input('download_bytes_delta', 0));
+
+        if ($upDelta > 0 || $downDelta > 0) {
+            $this->recordBandwidthDelta($serverId, $upDelta, $downDelta);
+        }
+
+        $server = ($serverId ? Server::find($serverId) : null) ?? Server::where('status', 'online')->first();
+        if ($server && $server->active_users > 0) {
+            $server->decrement('active_users');
+        }
+
+        $deviceUuid = $request->input('device_uuid') ?: $request->header('X-HWID');
+        if ($deviceUuid) {
+            DeviceUser::where('device_uuid', $deviceUuid)->update([
+                'last_active_at' => now(),
+                'last_connected_at' => now()->subMinutes(10),
+            ]);
         }
 
         return response()->json(['success' => true, 'message' => 'Session terminated']);
+    }
+
+    /**
+     * Persist app-reported upload/download byte deltas to server & daily traffic statistics
+     */
+    private function recordBandwidthDelta($serverId, int $uploadBytes, int $downloadBytes): void
+    {
+        $totalDelta = $uploadBytes + $downloadBytes;
+        if ($totalDelta <= 0) {
+            return;
+        }
+
+        $server = ($serverId ? Server::find($serverId) : null) ?? Server::where('status', 'online')->first();
+        if ($server) {
+            $server->increment('bandwidth_usage', $totalDelta);
+        }
+
+        $today = now()->toDateString();
+        $stat = TrafficStatistic::firstOrCreate(
+            ['country_code' => 'ALL', 'recorded_date' => $today],
+            ['upload_bytes' => 0, 'download_bytes' => 0, 'total_connections' => 0]
+        );
+        $stat->increment('upload_bytes', $uploadBytes);
+        $stat->increment('download_bytes', $downloadBytes);
     }
 
     /**
@@ -454,6 +485,86 @@ class MkTunnelApiController extends Controller
     }
 
     /**
+     * Build unified AdMob + Start.io payload for mobile clients
+     */
+    private function buildAdsPayload(AppSettingMaster $settings, bool $includeSyncFields = false): array
+    {
+        $appAds = \App\Models\AppConfig::first()?->ads_json ?? [];
+        $admobStatus = $settings->admob_status ?: ($appAds['admob_status'] ?? 'enabled');
+        $startioStatus = $appAds['startio_status'] ?? 'disabled';
+        $admobOn = ($admobStatus === 'enabled');
+        $startioOn = ($startioStatus === 'enabled');
+        $activeNetwork = ($admobOn && $startioOn)
+            ? 'both'
+            : ($startioOn ? 'startio' : ($admobOn ? 'admob' : 'none'));
+
+        $payload = [
+            'active_ad_network' => $activeNetwork,
+            'ads_enabled' => ($admobOn || $startioOn),
+            'status' => $admobStatus,
+            'admob_status' => $admobStatus,
+            'app_id' => $settings->admob_app_id,
+            'banner' => $settings->admob_banner_id,
+            'banner_id' => $settings->admob_banner_id,
+            'interstitial' => $settings->admob_interstitial_id,
+            'interstitial_id' => $settings->admob_interstitial_id,
+            'rewarded_interstitial' => $appAds['admob_rewarded_interstitial_id'] ?? 'ca-app-pub-7123383137224753/6065920595',
+            'rewarded_interstitial_id' => $appAds['admob_rewarded_interstitial_id'] ?? 'ca-app-pub-7123383137224753/6065920595',
+            'rewarded' => $settings->admob_rewarded_id,
+            'rewarded_id' => $settings->admob_rewarded_id,
+            'native' => $settings->admob_native_id,
+            'native_id' => $settings->admob_native_id,
+            'app_open' => $settings->admob_app_open_id,
+            'app_open_id' => $settings->admob_app_open_id,
+            'banner_enabled' => (bool) $settings->admob_banner_enabled,
+            'interstitial_enabled' => (bool) $settings->admob_interstitial_enabled,
+            'rewarded_interstitial_enabled' => (bool) ($appAds['rewarded_interstitial_enabled'] ?? false),
+            'rewarded_enabled' => (bool) $settings->admob_rewarded_enabled,
+            'native_enabled' => (bool) $settings->admob_native_enabled,
+            'app_open_enabled' => (bool) $settings->admob_app_open_enabled,
+
+            // Start.io fields embedded for seamless mobile parsing
+            'startio_status' => $startioStatus,
+            'startio_app_id' => $appAds['startio_app_id'] ?? '211827781',
+            'startio_account_id' => $appAds['startio_account_id'] ?? '192444746',
+            'startio_test_ads' => (bool) ($appAds['startio_test_ads'] ?? false),
+            'startio_banner_enabled' => (bool) ($appAds['startio_banner_enabled'] ?? true),
+            'startio_interstitial_enabled' => (bool) ($appAds['startio_interstitial_enabled'] ?? true),
+            'startio_rewarded_enabled' => (bool) ($appAds['startio_rewarded_enabled'] ?? true),
+            'startio_return_ads_enabled' => (bool) ($appAds['startio_return_ads_enabled'] ?? false),
+
+            'ad_delay_seconds' => $settings->ad_delay_seconds ?: 3,
+        ];
+
+        if ($includeSyncFields) {
+            $payload['reward_add_seconds'] = $settings->reward_add_seconds ?: 18000;
+            $payload['reward_minutes'] = $settings->reward_ad_add_minutes ?: 300;
+        }
+
+        return $payload;
+    }
+
+    /**
+     * Build dedicated Start.io payload
+     */
+    private function buildStartIoPayload(AppSettingMaster $settings): array
+    {
+        $appAds = \App\Models\AppConfig::first()?->ads_json ?? [];
+        return [
+            'status' => $appAds['startio_status'] ?? 'disabled',
+            'app_id' => $appAds['startio_app_id'] ?? '211827781',
+            'account_id' => $appAds['startio_account_id'] ?? '192444746',
+            'test_ads' => (bool) ($appAds['startio_test_ads'] ?? false),
+            'banner_enabled' => (bool) ($appAds['startio_banner_enabled'] ?? true),
+            'interstitial_enabled' => (bool) ($appAds['startio_interstitial_enabled'] ?? true),
+            'rewarded_enabled' => (bool) ($appAds['startio_rewarded_enabled'] ?? true),
+            'return_ads_enabled' => (bool) ($appAds['startio_return_ads_enabled'] ?? false),
+            'ad_delay_seconds' => $settings->ad_delay_seconds ?: 3,
+            'reward_minutes' => $settings->reward_ad_add_minutes ?: 300,
+        ];
+    }
+
+    /**
      * Helper to return country flag emoji
      */
     private function getFlagEmoji(string $countryCode): string
@@ -466,11 +577,26 @@ class MkTunnelApiController extends Controller
             'SG' => '🇸🇬',
             'MA' => '🇲🇦',
             'BD' => '🇧🇩',
+            'IN' => '🇮🇳',
+            'PK' => '🇵🇰',
+            'NP' => '🇳🇵',
+            'ID' => '🇮🇩',
+            'IT' => '🇮🇹',
+            'TR' => '🇹🇷',
+            'RU' => '🇷🇺',
+            'CN' => '🇨🇳',
             'SA' => '🇸🇦',
             'US' => '🇺🇸',
             'FR' => '🇫🇷',
+            'NL' => '🇳🇱',
             'CA' => '🇨🇦',
             'AE' => '🇦🇪',
+            'MY' => '🇲🇾',
+            'QA' => '🇶🇦',
+            'OM' => '🇴🇲',
+            'KW' => '🇰🇼',
+            'JP' => '🇯🇵',
+            'BR' => '🇧🇷',
             default => '🌐',
         };
     }

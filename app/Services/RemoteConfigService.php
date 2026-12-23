@@ -16,6 +16,7 @@ class RemoteConfigService
     public static function getDefaultAdsConfig(): array
     {
         return [
+            'active_ad_network' => 'admob', // 'admob', 'startio', 'both', 'none'
             'admob_status' => 'enabled', // 'enabled' or 'disabled'
             'ads_enabled' => true,
 
@@ -28,13 +29,23 @@ class RemoteConfigService
             'admob_native_id' => 'ca-app-pub-7123383137224753/5319815139',
             'admob_app_open_id' => 'ca-app-pub-7123383137224753/3623590080',
 
-            // Specific granular toggles for EACH ad type (Video Ad ON by default)
+            // Specific granular toggles for EACH AdMob ad type (Video Ad ON by default)
             'banner_enabled' => false,
             'interstitial_enabled' => false,
             'rewarded_interstitial_enabled' => false,
             'rewarded_enabled' => true,
             'native_enabled' => false,
             'app_open_enabled' => false,
+
+            // Start.io Configuration
+            'startio_status' => 'disabled', // 'enabled' or 'disabled'
+            'startio_app_id' => '211827781',
+            'startio_account_id' => '192444746',
+            'startio_test_ads' => false,
+            'startio_banner_enabled' => true,
+            'startio_interstitial_enabled' => true,
+            'startio_rewarded_enabled' => true,
+            'startio_return_ads_enabled' => false,
 
             // Triggers
             'show_on_connect' => true,
@@ -128,7 +139,12 @@ class RemoteConfigService
 
         // Ads settings
         $ads = array_merge(self::getDefaultAdsConfig(), $config->ads_json ?: []);
-        $ads['ads_enabled'] = ($ads['admob_status'] ?? 'enabled') === 'enabled';
+        $admobOn = ($ads['admob_status'] ?? 'enabled') === 'enabled';
+        $startioOn = ($ads['startio_status'] ?? 'disabled') === 'enabled';
+        $ads['ads_enabled'] = $admobOn || $startioOn;
+        $ads['active_ad_network'] = ($admobOn && $startioOn)
+            ? 'both'
+            : ($startioOn ? 'startio' : ($admobOn ? 'admob' : 'none'));
 
         // Ensure aliases match
         $ads['banner_ad_unit_id'] = $ads['admob_banner_id'];

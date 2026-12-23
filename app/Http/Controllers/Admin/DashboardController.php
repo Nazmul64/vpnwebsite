@@ -10,6 +10,7 @@ use App\Models\AdminLoginLog;
 use App\Models\TrafficStatistic;
 use App\Models\SystemLog;
 use App\Models\ApiLog;
+use App\Models\DeviceUser;
 use App\Services\VpsAutomationService;
 
 class DashboardController extends Controller
@@ -23,13 +24,15 @@ class DashboardController extends Controller
     ];
 
     /**
-     * Remove legacy demo seeder servers and ensure the real Contabo VPS exists.
+     * Remove legacy demo seeder servers and ensure at least the real Germany VPS exists.
+     * Admin Panel keeps ONLY real physical VPS servers; all 195 world countries are dynamically
+     * served to the mobile app via VlessServerApiController + WorldCountriesCatalog.
      */
     private function ensureRealServersOnly(VpsAutomationService $vpsService, bool $forcePoll = false)
     {
         Server::whereIn('ip_address', self::DUMMY_SEEDER_IPS)->delete();
 
-        $servers = Server::all();
+        $servers = Server::orderBy('sort_order', 'asc')->orderBy('id', 'asc')->get();
         if ($servers->isEmpty()) {
             $real = Server::updateOrCreate(
                 ['host' => 'de.mktunnelvpn.xyz'],
@@ -64,17 +67,34 @@ class DashboardController extends Controller
             $servers = collect([$real]);
         }
 
+        // Deduplicate polling by underlying host/ip
+        $polledHosts = [];
         foreach ($servers as $server) {
+            $hostKey = strtolower(trim((string) ($server->ip_address ?: $server->host)));
+            if (isset($polledHosts[$hostKey])) {
+                $primary = $polledHosts[$hostKey];
+                $server->update([
+                    'status' => $primary->status,
+                    'cpu_usage' => $primary->cpu_usage,
+                    'ram_usage' => $primary->ram_usage,
+                    'disk_usage' => $primary->disk_usage,
+                    'last_checked_at' => $primary->last_checked_at,
+                ]);
+                continue;
+            }
+
             $isStale = !$server->last_checked_at || $server->last_checked_at->lt(now()->subMinutes(2));
             if ($forcePoll || $isStale) {
                 try {
                     $vpsService->pollServerMetrics($server);
+                    $server->refresh();
                 } catch (\Throwable $e) {
                 }
             }
+            $polledHosts[$hostKey] = $server;
         }
 
-        return Server::all();
+        return Server::orderBy('sort_order', 'asc')->orderBy('id', 'asc')->get();
     }
 
     public function index(VpsAutomationService $vpsService)
@@ -85,8 +105,17 @@ class DashboardController extends Controller
         $offlineServers = $servers->where('status', 'offline')->count();
         $installingServers = $servers->where('status', 'installing')->count();
 
-        $totalUsers = $servers->where('status', 'online')->sum('active_users');
-        $totalBandwidthBytes = $servers->sum('bandwidth_usage');
+        $sshUsers = (int) $servers->where('status', 'online')->sum('active_users');
+        $activeConnectedDevices = DeviceUser::where('last_connected_at', '>=', now()->subMinutes(2))->count();
+        $activeRecentDevices = DeviceUser::where('last_active_at', '>=', now()->subMinutes(2))->count();
+        $totalUsers = max($sshUsers, $activeConnectedDevices, $activeRecentDevices);
+        $totalAppUsers = DeviceUser::count();
+
+        $serverBandwidth = (int) $servers->sum('bandwidth_usage');
+        $trafficBandwidth = (int) (TrafficStatistic::where('country_code', 'ALL')
+            ->selectRaw('COALESCE(SUM(upload_bytes + download_bytes), 0) as total')
+            ->value('total') ?? 0);
+        $totalBandwidthBytes = max($serverBandwidth, $trafficBandwidth);
 
         $avgCpu = $servers->where('status', 'online')->avg('cpu_usage') ?: 0;
         $avgRam = $servers->where('status', 'online')->avg('ram_usage') ?: 0;
@@ -131,6 +160,7 @@ class DashboardController extends Controller
             'offlineServers',
             'installingServers',
             'totalUsers',
+            'totalAppUsers',
             'totalBandwidthBytes',
             'avgCpu',
             'avgRam',
@@ -151,11 +181,22 @@ class DashboardController extends Controller
     {
         $servers = $this->ensureRealServersOnly($vpsService, true);
         $onlineServers = $servers->where('status', 'online')->count();
-        $totalUsers = $servers->where('status', 'online')->sum('active_users');
-        $totalBandwidth = $servers->sum('bandwidth_usage');
+
+        $sshUsers = (int) $servers->where('status', 'online')->sum('active_users');
+        $activeConnectedDevices = DeviceUser::where('last_connected_at', '>=', now()->subMinutes(2))->count();
+        $activeRecentDevices = DeviceUser::where('last_active_at', '>=', now()->subMinutes(2))->count();
+        $totalUsers = max($sshUsers, $activeConnectedDevices, $activeRecentDevices);
+        $totalAppUsers = DeviceUser::count();
+
+        $serverBandwidth = (int) $servers->sum('bandwidth_usage');
+        $trafficBandwidth = (int) (TrafficStatistic::where('country_code', 'ALL')
+            ->selectRaw('COALESCE(SUM(upload_bytes + download_bytes), 0) as total')
+            ->value('total') ?? 0);
+        $totalBandwidth = max($serverBandwidth, $trafficBandwidth);
 
         return response()->json([
             'online_users' => $totalUsers,
+            'total_app_users' => DeviceUser::count(),
             'online_servers' => $onlineServers,
             'offline_servers' => $servers->where('status', 'offline')->count(),
             'total_bandwidth' => $totalBandwidth,
@@ -175,11 +216,25 @@ class DashboardController extends Controller
             'US' => ['lat' => 40.7128, 'lng' => -74.0060, 'country' => 'United States'],
             'GB' => ['lat' => 51.5074, 'lng' => -0.1278, 'country' => 'United Kingdom'],
             'BD' => ['lat' => 23.8103, 'lng' => 90.4125, 'country' => 'Bangladesh'],
-            'IN' => ['lat' => 20.5937, 'lng' => 78.9629, 'country' => 'India'],
-            'AE' => ['lat' => 25.2048, 'lng' => 55.2708, 'country' => 'UAE'],
+            'IN' => ['lat' => 19.0760, 'lng' => 72.8777, 'country' => 'India'],
+            'PK' => ['lat' => 24.8607, 'lng' => 67.0011, 'country' => 'Pakistan'],
+            'NP' => ['lat' => 27.7172, 'lng' => 85.3240, 'country' => 'Nepal'],
+            'ID' => ['lat' => -6.2088, 'lng' => 106.8456, 'country' => 'Indonesia'],
+            'IT' => ['lat' => 45.4642, 'lng' => 9.1900, 'country' => 'Italy'],
+            'TR' => ['lat' => 41.0082, 'lng' => 28.9784, 'country' => 'Turkey'],
+            'RU' => ['lat' => 55.7558, 'lng' => 37.6173, 'country' => 'Russia'],
+            'CN' => ['lat' => 31.2304, 'lng' => 121.4737, 'country' => 'China'],
+            'AE' => ['lat' => 25.2048, 'lng' => 55.2708, 'country' => 'Dubai (UAE)'],
+            'MY' => ['lat' => 3.1390, 'lng' => 101.6869, 'country' => 'Malaysia'],
+            'QA' => ['lat' => 25.2854, 'lng' => 51.5310, 'country' => 'Qatar'],
+            'OM' => ['lat' => 23.5880, 'lng' => 58.3829, 'country' => 'Oman'],
+            'KW' => ['lat' => 29.3759, 'lng' => 47.9774, 'country' => 'Kuwait'],
             'FR' => ['lat' => 48.8566, 'lng' => 2.3522, 'country' => 'France'],
+            'NL' => ['lat' => 52.3676, 'lng' => 4.9041, 'country' => 'Netherlands'],
             'JP' => ['lat' => 35.6762, 'lng' => 139.6503, 'country' => 'Japan'],
             'CA' => ['lat' => 43.6532, 'lng' => -79.3832, 'country' => 'Canada'],
+            'AU' => ['lat' => -33.8688, 'lng' => 151.2093, 'country' => 'Australia'],
+            'BR' => ['lat' => -23.5505, 'lng' => -46.6333, 'country' => 'Brazil'],
         ];
 
         $markers = [];

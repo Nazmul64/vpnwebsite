@@ -27,7 +27,7 @@
                 <span class="text-secondary small fw-semibold text-uppercase">Online Users</span>
                 <h3 class="fw-bold my-1 text-white" id="onlineUsersCount">{{ number_format($totalUsers) }}</h3>
                 <span class="text-success small fw-medium">
-                    <i class="fa-solid fa-bolt me-1"></i> Real-time active sessions
+                    <i class="fa-solid fa-bolt me-1"></i> Live • Total App Users: <strong id="totalAppUsersCount">{{ number_format($totalAppUsers ?? 0) }}</strong>
                 </span>
             </div>
             <div class="stat-icon bg-success-subtle text-success">
@@ -41,8 +41,12 @@
         <div class="stat-card d-flex align-items-center justify-content-between">
             <div>
                 <span class="text-secondary small fw-semibold text-uppercase">Bandwidth Usage</span>
-                <h3 class="fw-bold my-1 text-white">
-                    {{ number_format($totalBandwidthBytes / (1073741824), 1) }} <span class="fs-6 text-secondary">GB</span>
+                <h3 class="fw-bold my-1 text-white" id="bandwidthUsageValue">
+                    @if($totalBandwidthBytes >= 1073741824)
+                        {{ number_format($totalBandwidthBytes / 1073741824, 2) }} <span class="fs-6 text-secondary">GB</span>
+                    @else
+                        {{ number_format($totalBandwidthBytes / 1048576, 1) }} <span class="fs-6 text-secondary">MB</span>
+                    @endif
                 </h3>
                 <span class="text-info small fw-medium">
                     <i class="fa-solid fa-arrows-up-down me-1"></i> Total upload & download
@@ -372,19 +376,37 @@
         }
     });
 
-    // 3. Live Stats Polling
-    document.getElementById('refreshStatsBtn')?.addEventListener('click', function() {
-        const btn = this;
-        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i> Refreshing...';
-        btn.disabled = true;
+    // 3. Live Stats Polling (manual + auto every 15s)
+    function formatBandwidthHtml(bytes) {
+        const b = Number(bytes || 0);
+        if (b >= 1073741824) {
+            return `${(b / 1073741824).toFixed(2)} <span class="fs-6 text-secondary">GB</span>`;
+        }
+        return `${(b / 1048576).toFixed(1)} <span class="fs-6 text-secondary">MB</span>`;
+    }
+
+    function fetchLiveStats(showToast = false) {
+        const btn = document.getElementById('refreshStatsBtn');
+        if (showToast && btn) {
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i> Refreshing...';
+            btn.disabled = true;
+        }
 
         fetch("{{ route('admin.dashboard.stats') }}")
             .then(res => res.json())
             .then(data => {
                 document.getElementById('onlineUsersCount').textContent = Number(data.online_users).toLocaleString();
+                const totalUsersEl = document.getElementById('totalAppUsersCount');
+                if (totalUsersEl && data.total_app_users !== undefined) {
+                    totalUsersEl.textContent = Number(data.total_app_users).toLocaleString();
+                }
+                const bwEl = document.getElementById('bandwidthUsageValue');
+                if (bwEl && data.total_bandwidth !== undefined) {
+                    bwEl.innerHTML = formatBandwidthHtml(data.total_bandwidth);
+                }
                 document.getElementById('onlineServersCount').innerHTML = `${data.online_servers} <span class="fs-6 text-secondary">/ ${data.online_servers + data.offline_servers}</span>`;
                 document.getElementById('offlineServersCount').textContent = data.offline_servers;
-                
+
                 if (data.avg_cpu !== undefined) {
                     document.getElementById('avgCpuText').textContent = `${data.avg_cpu}%`;
                     document.getElementById('avgCpuBar').style.width = `${Math.min(100, data.avg_cpu)}%`;
@@ -398,21 +420,33 @@
                     document.getElementById('avgDiskBar').style.width = `${Math.min(100, data.avg_disk)}%`;
                 }
 
-                Swal.fire({
-                    icon: 'success',
-                    title: 'Live Stats Refreshed',
-                    text: `Active sessions: ${data.online_users} | Online servers: ${data.online_servers}`,
-                    timer: 1500,
-                    showConfirmButton: false,
-                });
+                if (showToast) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Live Stats Refreshed',
+                        text: `Active sessions: ${data.online_users} | Online servers: ${data.online_servers}`,
+                        timer: 1500,
+                        showConfirmButton: false,
+                    });
+                }
             })
             .catch(() => {
-                Swal.fire('Notice', 'Unable to fetch real-time metrics', 'info');
+                if (showToast) {
+                    Swal.fire('Notice', 'Unable to fetch real-time metrics', 'info');
+                }
             })
             .finally(() => {
-                btn.innerHTML = '<i class="fa-solid fa-arrows-rotate me-1"></i> Refresh Live Data';
-                btn.disabled = false;
+                if (showToast && btn) {
+                    btn.innerHTML = '<i class="fa-solid fa-arrows-rotate me-1"></i> Refresh Live Data';
+                    btn.disabled = false;
+                }
             });
+    }
+
+    document.getElementById('refreshStatsBtn')?.addEventListener('click', function() {
+        fetchLiveStats(true);
     });
+
+    setInterval(() => fetchLiveStats(false), 15000);
 </script>
 @endsection

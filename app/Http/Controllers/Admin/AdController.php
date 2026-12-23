@@ -32,8 +32,13 @@ class AdController extends Controller
     {
         $settings = AppSettingMaster::getActiveSettings();
 
-        $admobStatus = $request->input('admob_status', 'enabled');
-        $isGlobalEnabled = ($admobStatus === 'enabled');
+        $admobStatus = $request->input('admob_status', 'enabled') === 'enabled' ? 'enabled' : 'disabled';
+        $startioStatus = $request->input('startio_status', 'disabled') === 'enabled' ? 'enabled' : 'disabled';
+        $admobOn = ($admobStatus === 'enabled');
+        $startioOn = ($startioStatus === 'enabled');
+        $activeAdNetwork = ($admobOn && $startioOn)
+            ? 'both'
+            : ($startioOn ? 'startio' : ($admobOn ? 'admob' : 'none'));
 
         // Increment version number e.g. 1.2.94
         $versionParts = explode('.', $settings->config_version);
@@ -66,10 +71,11 @@ class AdController extends Controller
             'reward_add_seconds' => $rewardMinutes * 60,
         ]);
 
-        // Keep AppConfig updated for legacy endpoints
+        // Keep AppConfig updated (stores both AdMob & Start.io dynamic controls)
         $adsData = [
+            'active_ad_network' => $activeAdNetwork,
             'admob_status' => $admobStatus,
-            'ads_enabled' => $isGlobalEnabled,
+            'ads_enabled' => ($admobOn || $startioOn),
             'admob_app_id' => $request->input('admob_app_id'),
             'admob_banner_id' => $request->input('admob_banner_id'),
             'admob_interstitial_id' => $request->input('admob_interstitial_id'),
@@ -83,9 +89,20 @@ class AdController extends Controller
             'rewarded_enabled' => $request->boolean('rewarded_enabled'),
             'native_enabled' => $request->boolean('native_enabled'),
             'app_open_enabled' => $request->boolean('app_open_enabled'),
+
+            // Start.io settings
+            'startio_status' => $startioStatus,
+            'startio_app_id' => trim((string) $request->input('startio_app_id', '211827781')),
+            'startio_account_id' => trim((string) $request->input('startio_account_id', '192444746')),
+            'startio_test_ads' => $request->boolean('startio_test_ads'),
+            'startio_banner_enabled' => $request->boolean('startio_banner_enabled'),
+            'startio_interstitial_enabled' => $request->boolean('startio_interstitial_enabled'),
+            'startio_rewarded_enabled' => $request->boolean('startio_rewarded_enabled'),
+            'startio_return_ads_enabled' => $request->boolean('startio_return_ads_enabled'),
+
             'ad_delay_seconds' => $delaySeconds,
             'reward_minutes' => $rewardMinutes,
-            'show_on_connect' => $request->boolean('interstitial_enabled'),
+            'show_on_connect' => $request->boolean('interstitial_enabled') || $request->boolean('startio_interstitial_enabled'),
         ];
 
         $this->configService->updateAdsConfig(
@@ -93,9 +110,9 @@ class AdController extends Controller
             auth('admin')->user()?->username ?? 'admin'
         );
 
-        SystemLog::log('admin', "Google AdMob settings updated. Config Version: {$newVersion}. Ad Delay: {$delaySeconds}s.", 'info');
+        SystemLog::log('admin', "Ad settings updated (Network: {$activeAdNetwork}, AdMob: {$admobStatus}, Start.io: {$startioStatus}). Config v{$newVersion}.", 'info');
 
         return redirect()->route('admin.ads.index')
-            ->with('success', "Google AdMob settings saved and published to mobile app! (Config v{$newVersion}, Ad Delay: {$delaySeconds}s)");
+            ->with('success', "Ad settings saved and published! Active Network: " . strtoupper($activeAdNetwork) . " (Config v{$newVersion}, Ad Delay: {$delaySeconds}s)");
     }
 }
